@@ -1,0 +1,111 @@
+# Flutter & Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+flutter_export_environment.sh
+**/GeneratedPluginRegistrant.*
+**/ephemeral/
+
+# Platform builds
+android/.gradle/
+android/.idea/
+android/local.properties
+android/app/**/outputs/
+android/app/**/intermediates/
+android/app/**/generated/
+
+ios/Flutter/Flutter.framework/
+ios/Flutter/Flutter.podspec
+ios/Flutter/Generated.xcconfig
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/App.framework/
+ios/Flutter/engine/
+ios/Runner.xcworkspace/
+
+macos/Pods/
+macos/Flutter/ephemeral/
+
+linux/flutter/ephemeral/
+
+windows/flutter/ephemeral/
+
+# Xcode
+*.xcworkspace/
+*.xcuserstate
+*.xcuserdatad/
+*.xcsettings
+DerivedData/
+
+# VS Code / IntelliJ / Android Studio
+.vscode/
+.idea/
+*.iml
+
+# Web
+.dart_tool/flutter_build/
+web/.dart_tool/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Tests artifacts
+test/**/.dart_tool/
+
+# Lockfiles backup
+pubspec.lock.bak
+
+# Ignore sensitive
+**/keystore.properties
+**/google-services.json
+**/GoogleService-Info.plist
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
