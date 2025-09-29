@@ -17,7 +17,7 @@ extension HashMethodExtension on HashMethod {
       case HashMethod.positionWeightedLinearProbing:
         return 'Pesos Posicionales + Búsqueda Lineal';
       case HashMethod.positionWeightedChaining:
-        return 'Pesos Posicionales + Listas Enlazadas';
+        return 'Pesos Posicionales + Búsqueda Lineal + Rehashing Automático';
     }
   }
 
@@ -43,7 +43,7 @@ extension HashMethodExtension on HashMethod {
       case HashMethod.positionWeightedLinearProbing:
         return 'Cambiar la función hash: pesos posicionales para mayor dispersión';
       case HashMethod.positionWeightedChaining:
-        return 'Incrementar tamaño y redistribuir elementos (rehashing)';
+        return 'Pesos posicionales + Búsqueda lineal + Rehashing automático';
     }
   }
 
@@ -62,9 +62,9 @@ extension HashMethodExtension on HashMethod {
     switch (this) {
       case HashMethod.asciiSumLinearProbing:
       case HashMethod.positionWeightedLinearProbing:
+      case HashMethod.positionWeightedChaining:
         return CollisionMethod.linearProbing;
       case HashMethod.asciiSumChaining:
-      case HashMethod.positionWeightedChaining:
         return CollisionMethod.chaining;
     }
   }

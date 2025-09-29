@@ -67,11 +67,12 @@ class _ControlPanelState extends State<ControlPanel> {
   @override
   void didUpdateWidget(ControlPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Solo actualizar si el valor cambió externamente (no por el usuario)
-    if (oldWidget.keyInput != widget.keyInput && _keyController.text != widget.keyInput) {
+    if (oldWidget.keyInput != widget.keyInput &&
+        _keyController.text != widget.keyInput) {
       _keyController.text = widget.keyInput;
     }
-    if (oldWidget.valueInput != widget.valueInput && _valueController.text != widget.valueInput) {
+    if (oldWidget.valueInput != widget.valueInput &&
+        _valueController.text != widget.valueInput) {
       _valueController.text = widget.valueInput;
     }
   }
@@ -93,9 +94,9 @@ class _ControlPanelState extends State<ControlPanel> {
           children: [
             Text(
               'Controles',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 24),
             Flexible(
@@ -104,18 +105,18 @@ class _ControlPanelState extends State<ControlPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-        _buildInputSection(context),
-        const SizedBox(height: 24),
-        _buildOperationSelector(context),
-        const SizedBox(height: 24),
-        MethodSelector(
-          selectedMethod: widget.selectedMethod,
-          onMethodChanged: widget.onMethodChanged,
-        ),
-        const SizedBox(height: 24),
-        _buildTableSizeSlider(context),
-        const SizedBox(height: 24),
-        _buildActionButtons(context),
+                    _buildInputSection(context),
+                    const SizedBox(height: 24),
+                    _buildOperationSelector(context),
+                    const SizedBox(height: 24),
+                    MethodSelector(
+                      selectedMethod: widget.selectedMethod,
+                      onMethodChanged: widget.onMethodChanged,
+                    ),
+                    const SizedBox(height: 24),
+                    _buildTableSizeSlider(context),
+                    const SizedBox(height: 24),
+                    _buildActionButtons(context),
                   ],
                 ),
               ),
@@ -132,9 +133,9 @@ class _ControlPanelState extends State<ControlPanel> {
       children: [
         Text(
           'Entrada de datos',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 16),
         Row(
@@ -142,6 +143,7 @@ class _ControlPanelState extends State<ControlPanel> {
             Expanded(
               child: TextField(
                 controller: _keyController,
+                maxLength: 10,
                 onChanged: widget.onKeyChanged,
                 decoration: const InputDecoration(
                   labelText: 'Clave',
@@ -149,6 +151,7 @@ class _ControlPanelState extends State<ControlPanel> {
                 ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
+                  LengthLimitingTextInputFormatter(10),
                 ],
               ),
             ),
@@ -156,6 +159,7 @@ class _ControlPanelState extends State<ControlPanel> {
             Expanded(
               child: TextField(
                 controller: _valueController,
+                maxLength: 10,
                 onChanged: widget.onValueChanged,
                 decoration: const InputDecoration(
                   labelText: 'Valor',
@@ -189,9 +193,9 @@ class _ControlPanelState extends State<ControlPanel> {
       children: [
         Text(
           'Ejemplos rápidos',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.w500,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -219,18 +223,15 @@ class _ControlPanelState extends State<ControlPanel> {
     );
   }
 
-
-
-
   Widget _buildOperationSelector(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Operación',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         Container(
@@ -276,7 +277,9 @@ class _ControlPanelState extends State<ControlPanel> {
           child: ElevatedButton.icon(
             onPressed: widget.isAnimating ? null : widget.onExecuteOperation,
             icon: Icon(_getOperationIcon(widget.selectedOperation)),
-            label: Text('Ejecutar ${_getOperationName(widget.selectedOperation)}'),
+            label: Text(
+              'Ejecutar ${_getOperationName(widget.selectedOperation)}',
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: _getOperationColor(widget.selectedOperation),
               foregroundColor: Colors.white,
@@ -310,7 +313,9 @@ class _ControlPanelState extends State<ControlPanel> {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? color : Theme.of(context).colorScheme.onSurfaceVariant,
+              color: isSelected
+                  ? color
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -320,8 +325,12 @@ class _ControlPanelState extends State<ControlPanel> {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                      color: isSelected ? color : Theme.of(context).colorScheme.onSurface,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: isSelected
+                          ? color
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   Text(
@@ -334,11 +343,7 @@ class _ControlPanelState extends State<ControlPanel> {
               ),
             ),
             if (isSelected)
-              Icon(
-                Icons.check_circle_outline,
-                size: 20,
-                color: color,
-              ),
+              Icon(Icons.check_circle_outline, size: 20, color: color),
           ],
         ),
       ),
@@ -378,7 +383,6 @@ class _ControlPanelState extends State<ControlPanel> {
     }
   }
 
-
   Widget _buildTableSizeSlider(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,9 +392,9 @@ class _ControlPanelState extends State<ControlPanel> {
           children: [
             Text(
               'Tamaño de tabla',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -426,22 +430,23 @@ class _ControlPanelState extends State<ControlPanel> {
       children: [
         Text(
           'Acciones',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
             if (constraints.maxWidth > 350) {
-              // Wide layout: 2x2 grid
               return Column(
                 children: [
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: widget.isAnimating ? null : widget.onRehash,
+                          onPressed: widget.isAnimating
+                              ? null
+                              : widget.onRehash,
                           icon: const Icon(Icons.refresh_outlined),
                           label: const Text('Rehash'),
                         ),
@@ -461,7 +466,9 @@ class _ControlPanelState extends State<ControlPanel> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: widget.isAnimating ? null : widget.onResetMetrics,
+                          onPressed: widget.isAnimating
+                              ? null
+                              : widget.onResetMetrics,
                           icon: const Icon(Icons.analytics_outlined),
                           label: const Text('Reset métricas'),
                         ),
@@ -469,7 +476,9 @@ class _ControlPanelState extends State<ControlPanel> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: widget.isAnimating ? null : widget.onGenerateRandomData,
+                          onPressed: widget.isAnimating
+                              ? null
+                              : widget.onGenerateRandomData,
                           icon: const Icon(Icons.shuffle_outlined),
                           label: const Text('Datos aleatorios'),
                         ),
@@ -480,7 +489,9 @@ class _ControlPanelState extends State<ControlPanel> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: widget.isAnimating ? null : widget.onReplayExamples,
+                      onPressed: widget.isAnimating
+                          ? null
+                          : widget.onReplayExamples,
                       icon: const Icon(Icons.play_arrow_outlined),
                       label: const Text('Ejemplos demo'),
                     ),
@@ -488,7 +499,6 @@ class _ControlPanelState extends State<ControlPanel> {
                 ],
               );
             } else {
-              // Narrow layout: vertical stack
               return Column(
                 children: [
                   SizedBox(
@@ -512,7 +522,9 @@ class _ControlPanelState extends State<ControlPanel> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: widget.isAnimating ? null : widget.onResetMetrics,
+                      onPressed: widget.isAnimating
+                          ? null
+                          : widget.onResetMetrics,
                       icon: const Icon(Icons.analytics_outlined),
                       label: const Text('Reset Metrics'),
                     ),
@@ -521,7 +533,9 @@ class _ControlPanelState extends State<ControlPanel> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: widget.isAnimating ? null : widget.onGenerateRandomData,
+                      onPressed: widget.isAnimating
+                          ? null
+                          : widget.onGenerateRandomData,
                       icon: const Icon(Icons.shuffle_outlined),
                       label: const Text('Random Data'),
                     ),
@@ -530,7 +544,9 @@ class _ControlPanelState extends State<ControlPanel> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: widget.isAnimating ? null : widget.onReplayExamples,
+                      onPressed: widget.isAnimating
+                          ? null
+                          : widget.onReplayExamples,
                       icon: const Icon(Icons.play_arrow_outlined),
                       label: const Text('Ejemplos demo'),
                     ),

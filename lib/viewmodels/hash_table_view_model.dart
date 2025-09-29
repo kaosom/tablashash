@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import '../models/hash_table.dart';
 import '../models/hash_calculation.dart';
 import '../models/hash_method.dart';
+import '../models/operation_details.dart';
+import '../models/timeline_event.dart';
 import '../services/hash_service.dart';
 import '../services/probing_service.dart';
 import '../services/chaining_service.dart';
@@ -11,11 +14,13 @@ import '../widgets/control_panel.dart';
 class HashTableViewModel extends ChangeNotifier {
   HashTable _table;
   HashCalculation? _lastCalculation;
+  OperationDetails? _lastOperationDetails;
   String _keyInput = '';
   String _valueInput = '';
   bool _isAnimating = false;
   String _statusMessage = '';
   List<String> _operationHistory = [];
+  List<TimelineEvent> _timelineEvents = [];
   int _totalProbes = 0;
   int _totalOperations = 0;
   OperationType _selectedOperation = OperationType.insert;
@@ -34,11 +39,13 @@ class HashTableViewModel extends ChangeNotifier {
 
   HashTable get table => _table;
   HashCalculation? get lastCalculation => _lastCalculation;
+  OperationDetails? get lastOperationDetails => _lastOperationDetails;
   String get keyInput => _keyInput;
   String get valueInput => _valueInput;
   bool get isAnimating => _isAnimating;
   String get statusMessage => _statusMessage;
   List<String> get operationHistory => _operationHistory;
+  List<TimelineEvent> get timelineEvents => _timelineEvents;
   int get totalProbes => _totalProbes;
   int get totalOperations => _totalOperations;
   double get averageProbes => _totalOperations > 0 ? _totalProbes / _totalOperations : 0.0;
@@ -138,16 +145,26 @@ class HashTableViewModel extends ChangeNotifier {
 
       int probes = 0;
 
-      // Solución 4 (rehashing + agrandar tabla) aplicado específicamente a "Pesos + Cadenas"
-      if (_table.collisionMethod == CollisionMethod.chaining && _table.hashFunction == HashFunction.positionWeighted) {
-        final targetIndex = _lastCalculation!.index;
-        final targetBucket = _table.buckets[targetIndex];
-        final existsInBucket = targetBucket.findEntry(key) != null;
-        final isCollision = targetBucket.isNotEmpty && !existsInBucket;
-
-        if (isCollision) {
-          _addToHistory('Colisión en índice $targetIndex con Pesos + Cadenas → Rehash (+5)');
-          _setStatusMessage('Colisión detectada: aplicando Solución 4 (rehash +5)');
+      // Solución 4 (rehashing + agrandar tabla) aplicado específicamente a "Pesos + Búsqueda Lineal + Rehashing"
+      // Solo se activa cuando el factor de carga supera el umbral, no por colisiones individuales
+      if (_table.collisionMethod == CollisionMethod.linearProbing && _table.hashFunction == HashFunction.positionWeighted) {
+        if (_table.shouldRehash) {
+          final oldSize = _table.size;
+          _addToHistory('Factor de carga ${(_table.loadFactor * 100).toStringAsFixed(1)}% supera umbral → Rehash (+5)');
+          _setStatusMessage('Factor de carga alto: aplicando Solución 4 (rehash +5)');
+          
+          _addTimelineEvent(
+            TimelineEventType.rehash,
+            'Rehashing por Factor de Carga',
+            'Factor de carga ${(_table.loadFactor * 100).toStringAsFixed(1)}% supera umbral → Tabla redimensionada ($oldSize → ${oldSize + 5})',
+            '',
+            null,
+            null,
+            null,
+            null,
+            true,
+          );
+          
           await Future.delayed(const Duration(milliseconds: 300));
           await rehash(newSize: _table.size + 5);
           // Recalcular índice tras rehash
@@ -160,9 +177,32 @@ class HashTableViewModel extends ChangeNotifier {
       if (_table.collisionMethod == CollisionMethod.linearProbing) {
         final result = ProbingService.insert(_table, key, value);
         probes = result.probes;
+        _lastOperationDetails = ProbingDetails(
+          operation: 'INSERTAR',
+          key: key,
+          value: value,
+          calculation: _lastCalculation!,
+          collisionSteps: result.collisionSteps,
+          totalSteps: result.probes,
+          success: true,
+          probeSequence: result.probeSequence,
+          finalIndex: result.finalIndex,
+        );
       } else {
         final result = ChainingService.insert(_table, key, value);
         probes = result.steps;
+        _lastOperationDetails = ChainingDetails(
+          operation: 'INSERTAR',
+          key: key,
+          value: value,
+          calculation: _lastCalculation!,
+          collisionSteps: result.collisionSteps,
+          totalSteps: result.steps,
+          success: true,
+          bucketIndex: result.bucketIndex,
+          traversalPath: result.traversalPath,
+          chainLength: result.traversalPath.length,
+        );
       }
 
       _totalProbes += probes;
@@ -170,10 +210,40 @@ class HashTableViewModel extends ChangeNotifier {
       _addToHistory('Insertar: $key -> $value (${probes} pasos)');
       _setStatusMessage('Insertado: $key -> $value en ${probes} pasos');
       
-      // NUEVO: Verificar si se debe hacer rehashing automático por colisiones
-      if (_table.shouldRehashByCollisions) {
-        _addToHistory('Rehashing automático por colisiones repetidas');
+      final finalIndex = _table.collisionMethod == CollisionMethod.linearProbing 
+          ? (_lastOperationDetails as ProbingDetails?)?.finalIndex
+          : (_lastOperationDetails as ChainingDetails?)?.bucketIndex;
+      
+      _addTimelineEvent(
+        TimelineEventType.insert,
+        'Insertar "$key"',
+        'Clave "$key" insertada con valor "$value" en ${probes} pasos',
+        key,
+        value,
+        _lastCalculation?.index,
+        finalIndex,
+        _table.collisionMethod == CollisionMethod.linearProbing 
+            ? (_lastOperationDetails as ProbingDetails?)?.probeSequence
+            : null,
+        true,
+      );
+      
+      // Rehashing automático solo para búsqueda lineal, no para chaining
+      if (_table.collisionMethod == CollisionMethod.linearProbing && _table.shouldRehashByCollisions) {
+        _addToHistory('Rehashing automático por colisiones repetidas en búsqueda lineal');
         _setStatusMessage('Colisiones detectadas - iniciando rehashing automático...');
+        
+        _addTimelineEvent(
+          TimelineEventType.rehash,
+          'Rehashing Automático',
+          'Tabla redimensionada por colisiones repetidas (${_table.size} → ${_table.size + 5})',
+          '',
+          null,
+          null,
+          null,
+          null,
+          true,
+        );
         
         await Future.delayed(const Duration(milliseconds: 500));
         await rehash();
@@ -211,22 +281,77 @@ class HashTableViewModel extends ChangeNotifier {
         steps = result.probes;
         found = result.found;
         value = result.entry?.value;
+        _lastOperationDetails = ProbingDetails(
+          operation: 'BUSCAR',
+          key: key,
+          value: value,
+          calculation: _lastCalculation!,
+          collisionSteps: result.collisionSteps,
+          totalSteps: result.probes,
+          success: result.found,
+          probeSequence: result.probeSequence,
+          finalIndex: result.finalIndex,
+        );
       } else {
         final result = ChainingService.search(_table, key);
         steps = result.steps;
         found = result.found;
         value = result.entry?.value;
+        _lastOperationDetails = ChainingDetails(
+          operation: 'BUSCAR',
+          key: key,
+          value: value,
+          calculation: _lastCalculation!,
+          collisionSteps: result.collisionSteps,
+          totalSteps: result.steps,
+          success: result.found,
+          bucketIndex: result.bucketIndex,
+          traversalPath: result.traversalPath,
+          chainLength: result.traversalPath.length,
+        );
       }
 
       _totalProbes += steps;
       _totalOperations++;
       
+      final finalIndex = _table.collisionMethod == CollisionMethod.linearProbing 
+          ? (_lastOperationDetails as ProbingDetails?)?.finalIndex
+          : (_lastOperationDetails as ChainingDetails?)?.bucketIndex;
+      
       if (found) {
         _addToHistory('Buscar: $key -> $value (${steps} pasos)');
         _setStatusMessage('Encontrado: $key -> $value en ${steps} pasos');
+        
+        _addTimelineEvent(
+          TimelineEventType.search,
+          'Buscar "$key"',
+          'Clave "$key" encontrada con valor "$value" en ${steps} pasos',
+          key,
+          value,
+          _lastCalculation?.index,
+          finalIndex,
+          _table.collisionMethod == CollisionMethod.linearProbing 
+              ? (_lastOperationDetails as ProbingDetails?)?.probeSequence
+              : null,
+          true,
+        );
       } else {
         _addToHistory('Buscar: $key -> No encontrado (${steps} pasos)');
         _setStatusMessage('No encontrado: $key en ${steps} pasos');
+        
+        _addTimelineEvent(
+          TimelineEventType.search,
+          'Buscar "$key"',
+          'Clave "$key" no encontrada en ${steps} pasos',
+          key,
+          null,
+          _lastCalculation?.index,
+          finalIndex,
+          _table.collisionMethod == CollisionMethod.linearProbing 
+              ? (_lastOperationDetails as ProbingDetails?)?.probeSequence
+              : null,
+          false,
+        );
       }
 
     } catch (e) {
@@ -259,21 +384,76 @@ class HashTableViewModel extends ChangeNotifier {
         final result = ProbingService.delete(_table, key);
         steps = result.probes;
         found = result.found;
+        _lastOperationDetails = ProbingDetails(
+          operation: 'ELIMINAR',
+          key: key,
+          value: result.entry?.value,
+          calculation: _lastCalculation!,
+          collisionSteps: result.collisionSteps,
+          totalSteps: result.probes,
+          success: result.found,
+          probeSequence: result.probeSequence,
+          finalIndex: result.finalIndex,
+        );
       } else {
         final result = ChainingService.delete(_table, key);
         steps = result.steps;
         found = result.found;
+        _lastOperationDetails = ChainingDetails(
+          operation: 'ELIMINAR',
+          key: key,
+          value: result.entry?.value,
+          calculation: _lastCalculation!,
+          collisionSteps: result.collisionSteps,
+          totalSteps: result.steps,
+          success: result.found,
+          bucketIndex: result.bucketIndex,
+          traversalPath: result.traversalPath,
+          chainLength: result.traversalPath.length,
+        );
       }
 
       _totalProbes += steps;
       _totalOperations++;
 
+      final finalIndex = _table.collisionMethod == CollisionMethod.linearProbing 
+          ? (_lastOperationDetails as ProbingDetails?)?.finalIndex
+          : (_lastOperationDetails as ChainingDetails?)?.bucketIndex;
+
       if (found) {
         _addToHistory('Eliminar: $key (${steps} pasos)');
         _setStatusMessage('Eliminado: $key en ${steps} pasos');
+        
+        _addTimelineEvent(
+          TimelineEventType.delete,
+          'Eliminar "$key"',
+          'Clave "$key" eliminada exitosamente en ${steps} pasos',
+          key,
+          (_lastOperationDetails as ProbingDetails?)?.value ?? (_lastOperationDetails as ChainingDetails?)?.value,
+          _lastCalculation?.index,
+          finalIndex,
+          _table.collisionMethod == CollisionMethod.linearProbing 
+              ? (_lastOperationDetails as ProbingDetails?)?.probeSequence
+              : null,
+          true,
+        );
       } else {
         _addToHistory('Eliminar: $key -> No encontrado (${steps} pasos)');
         _setStatusMessage('No encontrado para eliminar: $key en ${steps} pasos');
+        
+        _addTimelineEvent(
+          TimelineEventType.delete,
+          'Eliminar "$key"',
+          'Clave "$key" no encontrada para eliminar en ${steps} pasos',
+          key,
+          null,
+          _lastCalculation?.index,
+          finalIndex,
+          _table.collisionMethod == CollisionMethod.linearProbing 
+              ? (_lastOperationDetails as ProbingDetails?)?.probeSequence
+              : null,
+          false,
+        );
       }
 
     } catch (e) {
@@ -304,7 +484,9 @@ class HashTableViewModel extends ChangeNotifier {
   void clearTable() {
     _table.clear();
     _lastCalculation = null;
+    _timelineEvents.clear();
     _addToHistory('Tabla limpiada');
+    _addTimelineEvent(TimelineEventType.clear, 'Tabla Limpiada', 'Se eliminaron todos los elementos de la tabla', '', null, null, null, null, true);
     _setStatusMessage('Tabla limpiada');
     notifyListeners();
   }
@@ -313,6 +495,7 @@ class HashTableViewModel extends ChangeNotifier {
     _totalProbes = 0;
     _totalOperations = 0;
     _operationHistory.clear();
+    _timelineEvents.clear();
     _setStatusMessage('Métricas reiniciadas');
     notifyListeners();
   }
@@ -326,6 +509,55 @@ class HashTableViewModel extends ChangeNotifier {
     _operationHistory.insert(0, '${DateTime.now().toString().substring(11, 19)}: $operation');
     if (_operationHistory.length > 50) {
       _operationHistory.removeLast();
+    }
+  }
+
+  void _addTimelineEvent(
+    TimelineEventType type,
+    String title,
+    String description,
+    String key,
+    String? value,
+    int? index,
+    int? finalIndex,
+    List<int>? probeSequence,
+    bool success,
+  ) {
+    final event = TimelineEvent(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      type: type,
+      title: title,
+      description: description,
+      key: key,
+      value: value,
+      index: index,
+      finalIndex: finalIndex,
+      probeSequence: probeSequence,
+      success: success,
+      timestamp: DateTime.now(),
+      color: _getEventColor(type, success),
+    );
+    
+    _timelineEvents.insert(0, event);
+    if (_timelineEvents.length > 100) {
+      _timelineEvents.removeLast();
+    }
+  }
+
+  Color _getEventColor(TimelineEventType type, bool success) {
+    switch (type) {
+      case TimelineEventType.insert:
+        return success ? const Color(0xFF34C759) : const Color(0xFFFF3B30);
+      case TimelineEventType.search:
+        return success ? const Color(0xFF007AFF) : const Color(0xFFFF3B30);
+      case TimelineEventType.delete:
+        return success ? const Color(0xFFFF9500) : const Color(0xFFFF3B30);
+      case TimelineEventType.collision:
+        return const Color(0xFFFFCC00);
+      case TimelineEventType.rehash:
+        return const Color(0xFFAF52DE);
+      case TimelineEventType.clear:
+        return const Color(0xFF8E8E93);
     }
   }
 }

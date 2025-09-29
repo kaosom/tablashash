@@ -5,7 +5,7 @@ import '../models/hash_method.dart';
 import '../widgets/table_view.dart';
 import '../widgets/calculation_panel.dart';
 import '../widgets/calculation_details_tile.dart';
-import '../widgets/metrics_panel.dart';
+import '../widgets/timeline_panel.dart';
 import '../widgets/control_panel.dart';
 
 class HomePage extends StatelessWidget {
@@ -86,14 +86,13 @@ class HomePage extends StatelessWidget {
                           const SizedBox(height: 12),
                           CalculationDetailsTile(
                             calculation: viewModel.lastCalculation,
+                            operationDetails: viewModel.lastOperationDetails,
                           ),
                           const SizedBox(height: 12),
                           SizedBox(
-                            height: 220,
-                            child: MetricsPanel(
-                              table: viewModel.table,
-                              averageProbes: viewModel.averageProbes,
-                              totalOperations: viewModel.totalOperations,
+                            height: 400,
+                            child: TimelinePanel(
+                              events: viewModel.timelineEvents,
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -150,10 +149,8 @@ class HomePage extends StatelessWidget {
                             const SizedBox(height: 12),
                             Expanded(
                               flex: 2,
-                              child: MetricsPanel(
-                                table: viewModel.table,
-                                averageProbes: viewModel.averageProbes,
-                                totalOperations: viewModel.totalOperations,
+                              child: TimelinePanel(
+                                events: viewModel.timelineEvents,
                               ),
                             ),
                           ],
